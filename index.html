@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Birthday Card Studio // reyansha062</title>
+  <!-- Open Graph Meta Tags for WhatsApp Link Preview -->
+  <meta property="og:title" content="🎂 You Received a Special Birthday Card!" />
+  <meta property="og:description" content="Tap to open your interactive Cyber Glass birthday card, blow out the candles, and celebrate!" />
+  <meta property="og:type" content="website" />
+  <!-- html2pdf.js CDN for clean PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    /* =========================================
+       CYBER GLASS THEME (EXCLUSIVE)
+       ========================================= */
+    :root {
+      --bg-gradient: radial-gradient(circle at top left, #2d1659 0%, #0f0a1f 52%, #091326 100%);
+      --card-bg: rgba(24, 16, 48, 0.62);
+      --card-border: rgba(192, 132, 252, 0.34);
+      --accent: #22d3ee;
+      --accent-2: #a855f7;
+      --accent-3: #c084fc;
+      --accent-text: #07131e;
+      --accent-soft: rgba(34, 211, 238, 0.16);
+      --violet-soft: rgba(168, 85, 247, 0.2);
+      --text: #f5f3ff;
+      --muted: #b6add8;
+      --glow: 0 24px 64px rgba(8, 4, 24, 0.65), 0 0 46px rgba(34, 211, 238, 0.14);
+      --pdf-bg: #140d2a;
+    }
+
+    /* =========================================
+       GLOBAL STYLES
+       ========================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 84px 18px 36px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle glowing cyan & violet ambient orbs */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: 0.42;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ambient-orb.orb-cyan {
+      width: 360px;
+      height: 360px;
+      background: #00e5ff;
+      top: -90px;
+      right: -80px;
+    }
+
+    .ambient-orb.orb-violet {
+      width: 420px;
+      height: 420px;
+      background: #a855f7;
+      bottom: -120px;
+      left: -100px;
+    }
+
+    canvas#confetti {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .topbar-group {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .pill-btn {
+      background: rgba(24, 16, 48, 0.68);
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.2);
+      transform: translateY(-1px);
+    }
+
+    /* Non-editable Sent Badge */
+    .sent-badge {
+      display: none;
+      background: rgba(168, 85, 247, 0.2);
+      border: 1px solid rgba(192, 132, 252, 0.42);
+      color: var(--accent-3);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .sent-badge.show {
+      display: inline-flex;
+    }
+
+    /* Studio Wrapper */
+    .studio {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      transition: max-width 0.3s ease;
+    }
+
+    body.mobile-view .studio {
+      max-width: 390px;
+    }
+
+    /* Main Live Birthday Card */
+    .card {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 26px;
+      padding: 46px 32px;
+      text-align: center;
+      box-shadow: var(--glow);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    body.mobile-view .card {
+      padding: 32px 20px;
+      border-radius: 22px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--card-border);
+      padding: 6px 15px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s ease;
+    }
+
+    .badge:active {
+      transform: scale(0.95);
+    }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 3.1rem);
+      line-height: 1.12;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .name {
+      color: var(--accent);
+      word-break: break-word;
+    }
+
+    .age-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 5px 15px;
+      border-radius: 999px;
+      background: var(--violet-soft);
+      border: 1px solid rgba(192, 132, 252, 0.38);
+      color: var(--accent-3);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Interactive Animated Cake */
+    .cake-wrap {
+      margin: 24px 0 18px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.2s ease;
+    }
+
+    .cake-wrap:hover {
+      transform: scale(1.08);
+    }
+
+    .cake-emoji {
+      font-size: 74px;
+      line-height: 1;
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.35));
+      transition: transform 0.25s ease;
+    }
+
+    .cake-wrap.blown .cake-emoji {
+      transform: scale(0.96) rotate(-2deg);
+    }
+
+    .cake-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 8px;
+      letter-spacing: 0.4px;
+    }
+
+    .message {
+      color: var(--muted);
+      font-size: 15.5px;
+      line-height: 1.65;
+      margin: 12px auto 28px;
+      max-width: 460px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Action Buttons */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22d3ee 0%, #a855f7 100%);
+      color: #ffffff;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 13px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(168, 85, 247, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(34, 211, 238, 0.35);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      padding: 12px 18px;
+      border-radius: 13px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .btn-whatsapp {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+      color: #ffffff;
+      text-decoration: none;
+      border: none;
+      padding: 13px 22px;
+      border-radius: 13px;
+      font-weight: 700;
+      font-size: 14.5px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(37, 211, 102, 0.32);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      margin-bottom: 14px;
+    }
+
+    .btn-whatsapp:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(37, 211, 102, 0.45);
+    }
+
+    /* Secret VIP Box */
+    .secret-box {
+      display: none;
+      margin-top: 22px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px dashed var(--accent-2);
+      color: var(--accent-2);
+      font-size: 13px;
+      line-height: 1.5;
+      animation: fadeUp 0.35s ease;
+    }
+
+    .secret-box.show {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .field-input,
+    .field-textarea {
+      width: 100%;
+      background: rgba(6, 8, 12, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field-input:focus,
+    .field-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .field-textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    /* Footer */
+    footer {
+      position: relative;
+      z-index: 2;
+      margin-top: 28px;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* =========================================
+       MODALS (Welcome, PDF Preview, QR Share, Send Ready)
+       ========================================= */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.82);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(8px);
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: rgba(20, 13, 42, 0.88);
+      border: 1px solid rgba(192, 132, 252, 0.34);
+      border-radius: 22px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(168, 85, 247, 0.16);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      text-align: center;
+    }
+
+    .modal-box.wide {
+      max-width: 680px;
+    }
+
+    .modal-box h2 {
+      font-size: 22px;
+      margin-bottom: 6px;
+    }
+
+    .modal-box p.sub {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .modal-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+      margin-bottom: 20px;
+    }
+
+    .modal-fields label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    /* Share Link Row in Send Modal */
+    .share-link-row {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0 18px;
+    }
+
+    .share-link-input {
+      flex: 1;
+      background: rgba(6, 8, 12, 0.7);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--accent);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      outline: none;
+      min-width: 0;
+    }
+
+    /* Clean Printable / PDF Preview Surface */
+    .pdf-surface-wrapper {
+      background: #07090d;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 18px;
+      margin: 14px 0 20px;
+      overflow: hidden;
+    }
+
+    .pdf-card {
+      background: var(--pdf-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 20px;
+      padding: 46px 34px;
+      text-align: center;
+      color: var(--text);
+      margin: 0 auto;
+    }
+
+    .pdf-card .pdf-badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--card-border);
+      background: var(--accent-soft);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    .pdf-card h2 {
+      font-size: 32px;
+      line-height: 1.15;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .pdf-card .pdf-name {
+      color: var(--accent);
+    }
+
+    .pdf-card .pdf-age {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent-2);
+    }
+
+    .pdf-card .pdf-cake {
+      font-size: 64px;
+      margin: 20px 0;
+    }
+
+    .pdf-card .pdf-message {
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: var(--muted);
+      max-width: 460px;
+      margin: 0 auto 28px;
+      white-space: pre-wrap;
+    }
+
+    .pdf-card .pdf-signature {
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 14px;
+      margin-top: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    /* QR Modal Image */
+    .qr-img {
+      width: 196px;
+      height: 196px;
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+      margin: 12px auto 14px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Cyber Glass Orbs -->
+  <div class="ambient-orb orb-cyan"></div>
+  <div class="ambient-orb orb-violet"></div>
+
+  <!-- Full-screen Confetti Canvas -->
+  <canvas id="confetti"></canvas>
+
+  <!-- Fixed Top Bar -->
+  <div class="topbar">
+    <div class="topbar-group">
+      <button class="pill-btn" id="editDetailsBtn" onclick="openWelcomeModal()">✏️ Edit Details</button>
+      <span class="sent-badge" id="sentBadge">🔒 Sent</span>
+    </div>
+    <div class="topbar-group">
+      <button class="pill-btn" id="layoutBtn" onclick="toggleLayout()">📱 Mobile View</button>
+      <button class="pill-btn" onclick="openQR()">🔗 Share QR</button>
+    </div>
+  </div>
+
+  <!-- Studio Content -->
+  <div class="studio">
+    <!-- Main Interactive Card -->
+    <main class="card">
+      <div class="badge" id="secretBadge" title="Click 5 times for a secret">Birthday Protocol Active</div>
+      <h1>Happy Birthday, <span class="name" id="cardName">Reyansh</span>!</h1>
+      <div id="cardAgeWrap" style="display:none;">
+        <span class="age-pill" id="cardAge"></span>
+      </div>
+
+      <div class="cake-wrap" id="cakeBtn" title="Click to blow out candles & celebrate!">
+        <div class="cake-emoji" id="cakeEmoji">🎂</div>
+        <div class="cake-hint" id="cakeHint">Tap cake to blow out candles &amp; play song</div>
+      </div>
+
+      <p class="message" id="cardMsg">
+        Wishing you an awesome year ahead filled with big wins, epic builds, good vibes, and zero bugs. Level up and enjoy your day!
+      </p>
+
+      <div class="actions">
+        <button class="btn-primary" onclick="openPdfPreview()">📄 Preview PDF</button>
+        <button class="btn-primary" id="sendThisBtn" onclick="sendThisCard()">💬 Send on WhatsApp</button>
+        <button class="btn-secondary" onclick="launchConfetti(140)">🎉 Blast Confetti</button>
+        <button class="btn-secondary" onclick="playMelody()">🎵 Play Song</button>
+      </div>
+
+      <div class="secret-box" id="secretBox">
+        🚀 <strong>VIP BIRTHDAY BOOST UNLOCKED:</strong> Hidden secret activated for <span id="secretName">Reyansh</span>! May every roll hit 100% luck and every deploy go live clean this year.
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer Credit -->
+  <footer>
+    Made by <a href="https://github.com/reyansha062" target="_blank" rel="noopener noreferrer">reyansha062</a>
+  </footer>
+
+  <!-- =========================================
+       1. WELCOME MODAL (Ask Name First)
+       ========================================= -->
+  <div class="modal-backdrop open" id="welcomeModal">
+    <div class="modal-box">
+      <h2>Who is this birthday card for?</h2>
+      <p class="sub">Personalize the card below, then pick a style and export a clean PDF.</p>
+      <div class="modal-fields">
+        <div>
+          <label for="welcomeName">Recipient's Name</label>
+          <input
+            type="text"
+            id="welcomeName"
+            class="field-input"
+            placeholder="Reyansh"
+          />
+        </div>
+        <div>
+          <label for="welcomeAge">Age (Optional)</label>
+          <input
+            type="text"
+            id="welcomeAge"
+            class="field-input"
+            placeholder="e.g., 16 or Turning 18"
+          />
+        </div>
+        <div>
+          <label for="welcomeMsg">Custom Message (Optional)</label>
+          <textarea
+            id="welcomeMsg"
+            class="field-textarea"
+            placeholder="Leave blank for our signature birthday wish..."
+          ></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" style="width:100%;" onclick="createCardFromWelcome()">✨ Create Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       2. PDF PREVIEW MODAL (Clean Card Only)
+       ========================================= -->
+  <div class="modal-backdrop" id="pdfModal" onclick="closePdfPreview()">
+    <div class="modal-box wide" onclick="event.stopPropagation()">
+      <h2>PDF Card Preview</h2>
+      <p class="sub">This is the exact clean layout that will be saved to PDF (no buttons or clutter).</p>
+
+      <div class="pdf-surface-wrapper">
+        <div class="pdf-card" id="pdfExportArea">
+          <div class="pdf-badge">Birthday Edition</div>
+          <h2>Happy Birthday, <span class="pdf-name" id="pdfName">Reyansh</span>!</h2>
+          <div id="pdfAgeWrap" style="display:none;">
+            <span class="pdf-age" id="pdfAge"></span>
+          </div>
+          <div class="pdf-cake">🎂</div>
+          <p class="pdf-message" id="pdfMsg"></p>
+          <div class="pdf-signature">Made by reyansha062</div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-primary" id="downloadPdfBtn" onclick="downloadPDF()">⬇️ Download PDF</button>
+        <button class="btn-secondary" onclick="closePdfPreview()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       3. QR CODE SHARE MODAL
+       ========================================= -->
+  <div class="modal-backdrop" id="qrModal" onclick="closeQR()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h2>Scan to Share</h2>
+      <p class="sub">Open this birthday card on another phone or device.</p>
+      <img
+        id="qrImg"
+        class="qr-img"
+        alt="QR Code"
+        onerror="this.src='https://placehold.co/196x196/140d2a/22d3ee?text=QR+Unavailable'"
+      />
+      <p style="font-size:11.5px; color:var(--muted); word-break:break-all; margin-bottom:16px;" id="qrUrlText"></p>
+      <button class="btn-secondary" onclick="closeQR()">Close</button>
+    </div>
+  </div>
+
+  <!-- =========================================
+       4. SEND ON WHATSAPP MODAL (LOCKED LINK + QR)
+       ========================================= -->
+  <div class="modal-backdrop" id="sendModal" onclick="closeSendModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h2>💬 Send on WhatsApp</h2>
+      <p class="sub">Editing is now permanently locked. Send this link on WhatsApp so they open it directly as a non-editable birthday card.</p>
+      <a
+        id="whatsappShareBtn"
+        class="btn-whatsapp"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        💬 Open in WhatsApp
+      </a>
+      <img
+        id="sendQrImg"
+        class="qr-img"
+        alt="Locked Card QR Code"
+        onerror="this.src='https://placehold.co/196x196/140d2a/22d3ee?text=QR+Unavailable'"
+      />
+      <div class="share-link-row">
+        <input type="text" id="sendLinkInput" class="share-link-input" readonly />
+        <button class="btn-primary" id="copyLinkBtn" style="padding:10px 14px; font-size:13px;" onclick="copyLockedLink()">📋 Copy Link</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeSendModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================
+       STATE
+       ========================================= */
+    const DEFAULT_MSG =
+      'Wishing you an awesome year ahead filled with big wins, epic builds, good vibes, and zero bugs. Level up and enjoy your day!';
+
+    const cardState = {
+      name: 'Reyansh',
+      age: '',
+      message: DEFAULT_MSG,
+      candlesBlown: false,
+      isLocked: false
+    };
+
+    /* =========================================
+       LOCKED URL BUILDER & LOCK MODE
+       ========================================= */
+    function buildLockedUrl() {
+      const params = new URLSearchParams();
+      params.set('locked', '1');
+      params.set('name', cardState.name.trim() || 'Reyansh');
+      if (cardState.age.trim()) {
+        params.set('age', cardState.age.trim());
+      }
+      if (cardState.message.trim() && cardState.message.trim() !== DEFAULT_MSG) {
+        params.set('msg', cardState.message.trim());
+      }
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      return baseUrl + '?' + params.toString();
+    }
+
+    function applyLockMode(updateHistory = false) {
+      cardState.isLocked = true;
+
+      // Permanently hide Edit Details & Send This buttons, show subtle Sent badge
+      const editBtn = document.getElementById('editDetailsBtn');
+      const sendBtn = document.getElementById('sendThisBtn');
+      const sentBadge = document.getElementById('sentBadge');
+
+      if (editBtn) editBtn.style.display = 'none';
+      if (sendBtn) sendBtn.style.display = 'none';
+      if (sentBadge) sentBadge.classList.add('show');
+
+      // Ensure Welcome modal is closed
+      document.getElementById('welcomeModal').classList.remove('open');
+
+      if (updateHistory) {
+        try {
+          const lockedUrl = buildLockedUrl();
+          window.history.replaceState({}, '', lockedUrl);
+        } catch (e) {
+          // Safe fallback if running in a restricted iframe
+        }
+      }
+    }
+
+    function sendThisCard() {
+      applyLockMode(true);
+      const lockedUrl = buildLockedUrl();
+      const safeName = cardState.name.trim() || 'Friend';
+      const whatsappText = `🎂 Happy Birthday, ${safeName}! Tap to open your special birthday card: ${lockedUrl}`;
+
+      document.getElementById('whatsappShareBtn').href =
+        'https://wa.me/?text=' + encodeURIComponent(whatsappText);
+      document.getElementById('sendLinkInput').value = lockedUrl;
+      document.getElementById('sendQrImg').src =
+        'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(lockedUrl);
+      document.getElementById('copyLinkBtn').textContent = '📋 Copy Link';
+      document.getElementById('sendModal').classList.add('open');
+      launchConfetti(140);
+    }
+
+    function closeSendModal() {
+      document.getElementById('sendModal').classList.remove('open');
+    }
+
+    function copyLockedLink() {
+      const input = document.getElementById('sendLinkInput');
+      const btn = document.getElementById('copyLinkBtn');
+      try {
+        input.select();
+        input.setSelectionRange(0, 99999);
+        document.execCommand('copy');
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => {
+          btn.textContent = '📋 Copy Link';
+        }, 2200);
+      } catch (e) {
+        btn.textContent = 'Select & Copy';
+      }
+    }
+
+    /* =========================================
+       RENDER CARD & PDF PREVIEW
+       ========================================= */
+    function renderCard() {
+      const safeName = cardState.name.trim() || 'Friend';
+      const safeAge = cardState.age.trim();
+      const safeMsg = cardState.message.trim() || DEFAULT_MSG;
+
+      // Live card
+      document.getElementById('cardName').textContent = safeName;
+      document.getElementById('secretName').textContent = safeName;
+      document.getElementById('cardMsg').textContent = safeMsg;
+
+      const cardAgeWrap = document.getElementById('cardAgeWrap');
+      if (safeAge) {
+        document.getElementById('cardAge').textContent = safeAge;
+        cardAgeWrap.style.display = 'block';
+      } else {
+        cardAgeWrap.style.display = 'none';
+      }
+
+      // Clean PDF preview card
+      document.getElementById('pdfName').textContent = safeName;
+      document.getElementById('pdfMsg').textContent = safeMsg;
+
+      const pdfAgeWrap = document.getElementById('pdfAgeWrap');
+      if (safeAge) {
+        document.getElementById('pdfAge').textContent = safeAge;
+        pdfAgeWrap.style.display = 'block';
+      } else {
+        pdfAgeWrap.style.display = 'none';
+      }
+    }
+
+    /* =========================================
+       WELCOME & CUSTOMIZE HANDLERS
+       ========================================= */
+    function createCardFromWelcome() {
+      if (cardState.isLocked) return;
+
+      const nameVal = document.getElementById('welcomeName').value.trim();
+      const ageVal = document.getElementById('welcomeAge').value.trim();
+      const msgVal = document.getElementById('welcomeMsg').value.trim();
+
+      cardState.name = nameVal || 'Reyansh';
+      cardState.age = ageVal;
+      cardState.message = msgVal || DEFAULT_MSG;
+
+      renderCard();
+      document.getElementById('welcomeModal').classList.remove('open');
+      launchConfetti(130);
+    }
+
+    function openWelcomeModal() {
+      // Permanently blocked in locked mode
+      if (cardState.isLocked) return;
+
+      document.getElementById('welcomeName').value = cardState.name;
+      document.getElementById('welcomeAge').value = cardState.age;
+      document.getElementById('welcomeMsg').value =
+        cardState.message === DEFAULT_MSG ? '' : cardState.message;
+      document.getElementById('welcomeModal').classList.add('open');
+      document.getElementById('welcomeName').focus();
+    }
+
+    /* =========================================
+       LAYOUT TOGGLE & QR MODAL
+       ========================================= */
+    function toggleLayout() {
+      document.body.classList.toggle('mobile-view');
+      const isMobile = document.body.classList.contains('mobile-view');
+      document.getElementById('layoutBtn').textContent = isMobile ? '💻 Laptop View' : '📱 Mobile View';
+    }
+
+    function openQR() {
+      const url = cardState.isLocked ? buildLockedUrl() : window.location.href;
+      document.getElementById('qrUrlText').textContent = url;
+      document.getElementById('qrImg').src =
+        'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(url);
+      document.getElementById('qrModal').classList.add('open');
+    }
+
+    function closeQR() {
+      document.getElementById('qrModal').classList.remove('open');
+    }
+
+    /* =========================================
+       PDF PREVIEW & DOWNLOAD (html2pdf.js)
+       ========================================= */
+    function openPdfPreview() {
+      renderCard();
+      document.getElementById('pdfModal').classList.add('open');
+    }
+
+    function closePdfPreview() {
+      document.getElementById('pdfModal').classList.remove('open');
+    }
+
+    function downloadPDF() {
+      const element = document.getElementById('pdfExportArea');
+      const btn = document.getElementById('downloadPdfBtn');
+      const safeFileName = (cardState.name.trim() || 'Birthday').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+      if (typeof html2pdf === 'undefined') {
+        btn.textContent = 'PDF Engine Unavailable';
+        setTimeout(() => {
+          btn.textContent = '⬇️ Download PDF';
+        }, 2000);
+        return;
+      }
+
+      btn.textContent = 'Generating PDF...';
+      btn.disabled = true;
+
+      const options = {
+        margin: 10,
+        filename: 'Happy_Birthday_' + safeFileName + '.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: null },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      html2pdf()
+        .set(options)
+        .from(element)
+        .save()
+        .then(() => {
+          btn.textContent = '⬇️ Download PDF';
+          btn.disabled = false;
+        })
+        .catch(() => {
+          btn.textContent = '⬇️ Download PDF';
+          btn.disabled = false;
+        });
+    }
+
+    /* =========================================
+       INTERACTIVE CAKE & SECRET EASTER EGG
+       ========================================= */
+    document.getElementById('cakeBtn').addEventListener('click', () => {
+      const wrap = document.getElementById('cakeBtn');
+      const hint = document.getElementById('cakeHint');
+      cardState.candlesBlown = !cardState.candlesBlown;
+      wrap.classList.toggle('blown', cardState.candlesBlown);
+      hint.textContent = cardState.candlesBlown
+        ? 'Wish made! Tap again to celebrate more 🎉'
+        : 'Tap cake to blow out candles & play song';
+      launchConfetti(120);
+      playMelody();
+    });
+
+    let badgeClicks = 0;
+    document.getElementById('secretBadge').addEventListener('click', () => {
+      badgeClicks++;
+      if (badgeClicks >= 5) {
+        document.getElementById('secretBox').classList.add('show');
+        launchConfetti(240);
+      }
+    });
+
+    /* =========================================
+       WEB AUDIO HAPPY BIRTHDAY MELODY
+       ========================================= */
+    let isPlaying = false;
+    function playMelody() {
+      if (isPlaying) return;
+      try {
+        isPlaying = true;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const notes = [
+          [261.6, 0.25], [261.6, 0.25], [293.7, 0.5], [261.6, 0.5], [349.2, 0.5], [329.6, 0.9],
+          [261.6, 0.25], [261.6, 0.25], [293.7, 0.5], [261.6, 0.5], [392.0, 0.5], [349.2, 0.9],
+          [261.6, 0.25], [261.6, 0.25], [523.3, 0.5], [440.0, 0.5], [349.2, 0.5], [329.6, 0.5], [293.7, 0.7],
+          [466.2, 0.25], [466.2, 0.25], [440.0, 0.5], [349.2, 0.5], [392.0, 0.5], [349.2, 1.0]
+        ];
+
+        let time = ctx.currentTime + 0.05;
+        notes.forEach(([freq, dur]) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, time);
+          gain.gain.exponentialRampToValueAtTime(0.16, time + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(time);
+          osc.stop(time + dur + 0.02);
+          time += dur + 0.05;
+        });
+
+        setTimeout(() => {
+          isPlaying = false;
+        }, (time - ctx.currentTime) * 1000);
+      } catch (e) {
+        isPlaying = false;
+      }
+    }
+
+    /* =========================================
+       FULL-SCREEN CONFETTI ENGINE
+       ========================================= */
+    const canvas = document.getElementById('confetti');
+    const c = canvas.getContext('2d');
+    let pieces = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+
+    function launchConfetti(count = 100) {
+      const colors = ['#22d3ee', '#a855f7', '#e879f9', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        pieces.push({
+          x: Math.random() * canvas.width,
+          y: -12 - Math.random() * 60,
+          w: 6 + Math.random() * 6,
+          h: 8 + Math.random() * 8,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.2,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+
+    function animate() {
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = pieces.length - 1; i >= 0; i--) {
+        const p = pieces[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(p.rot);
+        c.fillStyle = p.color;
+        c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        c.restore();
+        if (p.y > canvas.height + 20) pieces.splice(i, 1);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    // Allow Enter key in Welcome modal to submit
+    document.getElementById('welcomeName').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') createCardFromWelcome();
+    });
+
+    window.onload = function () {
+      resize();
+      animate();
+
+      // Parse URL query parameters for locked mode & card details
+      const params = new URLSearchParams(window.location.search);
+      const isLockedParam = params.get('locked') === '1';
+      const urlName = params.get('name');
+      const urlAge = params.get('age');
+      const urlMsg = params.get('msg');
+
+      if (urlName && urlName.trim()) {
+        cardState.name = urlName.trim();
+        document.getElementById('welcomeName').value = cardState.name;
+      }
+      if (urlAge && urlAge.trim()) {
+        cardState.age = urlAge.trim();
+        document.getElementById('welcomeAge').value = cardState.age;
+      }
+      if (urlMsg && urlMsg.trim()) {
+        cardState.message = urlMsg.trim();
+        document.getElementById('welcomeMsg').value = cardState.message;
+      }
+
+      if (isLockedParam) {
+        applyLockMode(false);
+        launchConfetti(140);
+      } else if (urlName && urlName.trim()) {
+        document.getElementById('welcomeModal').classList.remove('open');
+        launchConfetti(110);
+      } else {
+        document.getElementById('welcomeName').focus();
+      }
+
+      renderCard();
+    };
+  </script>
+</body>
+</html>
